@@ -1,0 +1,37 @@
+THE HENRY STICKMIN COLLECTION - WEB EDITION
+
+Upload the contents of this folder to an HTTPS static website host.
+Keep index.html at the site's entry point and preserve all relative paths.
+Open the website URL in a browser supported by Ruffle/WebAssembly/WebGL.
+No Windows launcher, executable, Node.js, installation or game backend is required.
+
+The package contains index.html, the JavaScript loader, service worker,
+self-hosted Ruffle runtime, subtitles, manifests, and all 33 game data parts.
+Each game part is at most 20,000,000 bytes. Parts combine automatically in
+the browser; do not manually join or rename them.
+
+Hosting requirements:
+- HTTPS (or localhost for development), because the file assembler uses
+  a service worker. Opening index.html directly with file:// is unsupported.
+- Serve .js as JavaScript and .wasm as application/wasm.
+- Serve every file at its actual path. Missing asset URLs must return 404,
+  rather than being rewritten to index.html.
+- Allow updates to index.html, app.js, sw.js, build-info.json and manifests.
+  Content-hashed part files may be cached permanently.
+
+The game starts automatically. Download progress covers actual transferred
+data; Preparing game... indicates decoding, with an animated bar and timer.
+Completing the Mission can take several minutes to prepare.
+All six games and map paths are unlocked by default.
+Original 24/30 fps timeline timing is preserved.
+Port credit: port by jillzebo @ ubichi
+
+The original game assets run in Ruffle 0.8.0 with ActionScript compatibility
+patches. Artwork, audio and timelines are preserved. Smoke tests cover
+selected interactions, not every route or ending. Steam integration is
+unavailable in the browser.
+Ruffle licenses: runtime/LICENSE_MIT and runtime/LICENSE_APACHE.
+
+2026-12-05 timing update: streamed-audio synchronization now uses the active
+stage rate, fixing animations accelerating toward a different SWF header rate.
+Original 24/30 fps rates are preserved. Details: runtime/TIMING-PATCH.txt.

@@ -1,0 +1,24 @@
+Ruffle 0.8.0 - Henry Stickmin stage/audio synchronization correction
+Applied 2026-12-05.
+
+The original audio skew calculation divides the stream clip's elapsed frames
+by its SWF file header rate. The collection sets Stage.frameRate dynamically:
+the file rate and active stage rate can differ (24 versus 30 fps).
+This incorrectly accelerates or slows animations while synchronizing streams.
+
+The modified WebAssembly binaries use the active player/stage frame rate in
+that calculation. No frame rate is forced, and the existing audio buffering,
+stream playback and normal catch-up behavior are retained. Only this expression
+in Player::tick is changed; all other runtime functions are byte-identical.
+Both the SIMD and compatibility (MVP) binaries receive the same correction.
+
+Source locations:
+https://github.com/ruffle-rs/ruffle/blob/v0.8.0/core/src/backend/audio.rs
+AudioManager::audio_skew_time: use active Stage.frameRate instead of
+clip.movie().frame_rate().
+https://github.com/ruffle-rs/ruffle/blob/v0.8.0/core/src/player.rs
+Player::tick: pass its active self.frame_rate to the audio skew calculation.
+
+Original Ruffle licenses are included alongside this file.
+Game files, artwork, sound samples, timelines, and gameplay scripts are
+unchanged by this runtime correction.

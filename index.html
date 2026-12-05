@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Henry Stickmin Collection</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:#000;color:#fff;font:18px Arial,sans-serif;overflow:hidden}
+body{display:grid;place-items:center}#game{position:relative;width:min(100vw,177.7778vh);height:min(100vh,56.25vw)}
+ruffle-player{width:100%;height:100%}#loading{position:fixed;inset:0;display:grid;place-items:center;background:#000;z-index:4}
+#loading[hidden]{display:none}#loading-content{width:min(280px,75vw);text-align:center}#status{margin:0 0 14px}#progress{height:4px;background:#252525;overflow:hidden;position:relative}#fill{height:100%;width:0;background:#fff;transition:width .2s linear}#activity{display:none;position:absolute;inset:0;width:35%;background:#aaa;animation:loading-slide 1.4s ease-in-out infinite alternate}#loading.preparing #activity{display:block}#details{min-height:1em;margin:12px 0 0;color:#aaa;font-size:13px}@keyframes loading-slide{from{transform:translateX(-100%)}to{transform:translateX(385%)}}@media(prefers-reduced-motion:reduce){#activity{animation:none;width:100%;opacity:.3}#fill{transition:none}}#metrics{display:none;position:fixed;top:0;left:0;background:#000;color:#0f0;font:14px monospace;z-index:5}
+body.debug #metrics{display:block}body.debug button{font:14px Arial;padding:6px}
+</style><script src="runtime/ruffle.timing-d4e1dd1dd92f.js"></script><script defer src="app.js"></script></head>
+<body><main id="game"></main><section id="loading" class="preparing"><div id="loading-content"><p id="status" role="status">Loading…</p><div id="progress" role="progressbar" aria-label="Game files downloaded"><div id="fill"></div><div id="activity"></div></div><p id="details">Preparing loader…</p></div></section><output id="metrics"></output></body></html>
