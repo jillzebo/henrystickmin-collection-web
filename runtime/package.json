@@ -13,6 +13,6 @@
     "type": "git",
     "url": "git+https://github.com/ruffle-rs/ruffle.git"
   },
-  "main": "ruffle.timing-d4e1dd1dd92f.js",
-  "portPatch": "stage-audio-sync-20261205"
+  "main": "ruffle.timing-19b97344b0bb.js",
+  "portPatch": "scene-recovery-20261205"
 }

@@ -1,5 +1,5 @@
-const BUILD_ID="9d4587c1d34f16eef70f";
-importScripts("./assets-manifest.9d4587c1d34f16eef70f.js");
+const BUILD_ID="2b6b0751482aedaa3748";
+importScripts("./assets-manifest.2b6b0751482aedaa3748.js");
 self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()));
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('message',e=>{if(e.data?.type==='build-version')e.ports[0]?.postMessage(BUILD_ID);});

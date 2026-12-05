@@ -1,8 +1,9 @@
-const query=new URLSearchParams(location.search);
-const qa=query.has('qa');
+(()=>{
+const sessionKey=Symbol.for('henry.collection.browser.session');
+if(window[sessionKey])return;
+const session=window[sessionKey]={player:null,preparePromise:null,navigating:false,rootClaimed:false,sceneOwner:null,lastScene:null,lastSceneAt:0,sceneInFlight:null,pendingScene:null,sceneGeneration:0};
 const queued=JSON.parse(sessionStorage.getItem('henryNext')||'null');
-const requested=Number(query.get('boot'));
-const boot=queued||(qa&&query.has('boot')&&Number.isInteger(requested)&&requested>=0&&requested<=5?{game:requested,skip:true}:null);
+const boot=queued;
 sessionStorage.removeItem('henryNext');
 const status=document.querySelector('#status'),loading=document.querySelector('#loading'),screen=document.querySelector('#game');
 const progress=document.querySelector('#progress'),fill=document.querySelector('#fill'),details=document.querySelector('#details');
@@ -29,18 +30,29 @@ window.henryIsMenuShell=()=>!(boot&&boot.game>=0&&boot.game<4);
 window.henryBootGame=()=>boot&&Number.isInteger(boot.game)?boot.game:-1;
 window.henryBootMenu=()=>boot&&Number.isInteger(boot.menu)?boot.menu:-1;
 window.henryBootSkip=()=>Boolean(boot&&boot.skip);
-window.henryTestMode=()=>qa;
-window.henryOpenGame=(id,skip=false)=>{sessionStorage.setItem('henryNext',JSON.stringify({game:id,skip}));location.reload();};
-window.henryReturnToMenu=bg=>{sessionStorage.setItem('henryNext',JSON.stringify({menu:bg}));location.reload();};
+function navigate(next){if(session.navigating)return;session.navigating=true;loading.hidden=false;status.textContent='Loading…';sessionStorage.setItem('henryNext',JSON.stringify(next));queueMicrotask(()=>{try{session.player?.ruffle().suspend();}finally{location.reload();}});}
+window.henryOpenGame=(id,skip=false)=>{if(Number.isInteger(id)&&id>=0&&id<=5)navigate({game:id,skip});};
+window.henryReturnToMenu=bg=>navigate({menu:bg});
+window.henryClaimRoot=()=>{if(session.rootClaimed)return false;session.rootClaimed=true;return true;};
+window.henrySceneTransition=(owner,scene)=>{
+  const now=performance.now();
+  if(session.navigating||!scene||(session.sceneOwner&&session.sceneOwner!==owner)||(session.lastScene===scene&&now-session.lastSceneAt<100)){return false;}
+  if(session.sceneInFlight){session.pendingScene={owner,scene};return false;}
+  session.sceneOwner=owner;session.lastScene=scene;session.lastSceneAt=now;session.sceneGeneration++;session.sceneInFlight={owner,scene};return true;
+};
+window.henrySceneCommitted=(owner,scene)=>{
+  if(session.sceneInFlight?.owner!==owner)return;
+  session.sceneInFlight=null;
+  const pending=session.pendingScene,generation=session.sceneGeneration;session.pendingScene=null;
+  if(pending)queueMicrotask(()=>{if(!session.navigating&&generation===session.sceneGeneration)session.player.ruffle().callExternalInterface('portScene',pending.scene);});
+};
 window.henryReadText=name=>texts[name]||'';
-window.henryMetrics=m=>{document.querySelector('#metrics').textContent=JSON.stringify(m);};
-window.henryClickTrace=m=>console.log('GAME POINTER '+m);
 function showLoading(chapter){
   const names=chapter==='Completing the Mission'?['HenryCtM.swf','HenryCtM2.swf']:['HenryFtC.swf'];
   if(ready||loadPlan.join()!==names.join())startProgress(names);
   ready=false;loading.hidden=false;
 }
-function gameReady(){ready=true;loading.hidden=true;console.log('Original game render ready');}
+function gameReady(){ready=true;loading.hidden=true;}
 function fail(message){failed=true;loading.hidden=false;loading.classList.remove('preparing');progress.hidden=true;details.textContent='';status.textContent='Unable to load the game. Reload the page to retry.';console.error(message);}
 window.henryGameReady=window.henryChapterReady=gameReady;
 window.henryChapterLoading=showLoading;
@@ -52,7 +64,6 @@ navigator.serviceWorker?.addEventListener('message',e=>{
   if(e.data.type==='game-progress'){
     const {name,loaded,total}=e.data;
     if(loadPlan.includes(name)&&!ready){received.set(name,Math.max(received.get(name)||0,loaded));updateProgress(loaded===total);}
-    if(loaded===total)console.log('Verified and assembled '+name);
   }
 });
 async function controllerVersion(){
@@ -71,25 +82,12 @@ async function prepare(){
   if(manifest.build!==build.id)throw Error('The game manifest changed. Reload the page to retry.');
   assets=manifest.assets;startProgress([window.henryIsMenuShell()?'HenryMenu.swf':'Henry.swf']);
   await Promise.all(['btb','etp','std','ita','ftc','ctm'].map(async n=>{const r=await fetch(n+'_english.txt');if(!r.ok)throw Error('Missing subtitles');texts[n+'_english.txt']=await r.text();}));
-  const player=RufflePlayer.newest().createPlayer();screen.append(player);window.player=player;
-  player.ruffle().traceObserver=m=>console.log('GAME:',m);
+  const player=RufflePlayer.newest().createPlayer();screen.replaceChildren(player);window.player=session.player=player;
   await player.ruffle().load({url:window.henryIsMenuShell()?'HenryMenu.swf':'Henry.swf',playerRuntime:'air',autoplay:'on',
-    quality:'high',preferredRenderer:'webgl',allowScriptAccess:true,logLevel:qa?'info':'warn',letterbox:'on',scale:'showAll',
+    quality:'high',preferredRenderer:'webgl',allowScriptAccess:true,logLevel:'warn',letterbox:'on',scale:'showAll',
     forceScale:true,splashScreen:false,contextMenu:'off',unmuteOverlay:'hidden'});
-  if(qa)console.log('Game build '+build.id);
 }
-prepare().catch(fail);
-if(qa){
-  document.body.classList.add('debug');const panel=document.createElement('nav');
-  panel.style='position:fixed;bottom:0;left:0;z-index:7;background:black';
-  for(const [id,name]of ['BtB','EtP','StD','ItA','FtC','CtM'].entries()){
-    const b=document.createElement('button');b.textContent='Test '+name;
-    b.onclick=()=>window.player.ruffle().callExternalInterface('portChapter',id);panel.append(b);
-  }document.body.append(panel);
-  const inspect=document.createElement('button');inspect.textContent='Inspect map';inspect.style='position:fixed;top:24px;right:0;z-index:7';
-  inspect.onclick=()=>{const data=JSON.parse(window.player.ruffle().callExternalInterface('portInspect'));
-    let p=document.querySelector('#map-inspection')||document.body.appendChild(Object.assign(document.createElement('pre'),{id:'map-inspection'}));
-    p.style='position:fixed;left:0;top:30px;z-index:10;max-height:55vh;max-width:100vw;overflow:auto;background:black;color:white;font-size:11px';
-    p.textContent=JSON.stringify(data.filter(x=>/Map|map|path|butt|^[a-z][0-9]$/.test(x.name)||x.click),null,2);};
-  document.body.append(inspect);
-}
+session.preparePromise=prepare().catch(fail);
+window.addEventListener('pagehide',()=>session.player?.ruffle().suspend());
+window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});
+})();
